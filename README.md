@@ -14,6 +14,109 @@ docker compose run --rm -T lab demo
 
 Once PostgreSQL is ready, the demo validates 19 source rows, imports 10 accepted rows, and reports 9 rejects. A second import inserts zero rows. Reconciliation passes, then flags customer `C001` when a deliberate payment change moves the destination balance from `75.00` to `74.00`. The demo rolls back that change and removes its disposable schema.
 
+### Demo output
+
+<details>
+<summary>Show the full CLI transcript</summary>
+
+```text
+1. Dry run
+Would import
+  customers.csv:2  C001
+  customers.csv:3  C002
+  customers.csv:4  C003
+  invoices.csv:2  I001
+  invoices.csv:3  I002
+  invoices.csv:4  I003
+  payments.csv:2  P001
+  payments.csv:3  P002
+  payments.csv:4  P003
+  payments.csv:5  P004
+19 source rows: 10 accepted, 9 rejected
+Rejected rows
+  customers.csv:5  duplicate customer_id C-DUP
+  customers.csv:6  duplicate customer_id C-DUP
+  invoices.csv:5  date '03/04/2024' must be a valid date in YYYY-MM-DD format [amount 90.00]
+  invoices.csv:6  missing or rejected customer 'C-DUP' [amount 10.00]
+  payments.csv:6  missing or rejected invoice 'I-MISSING' [amount 10.00]
+  payments.csv:7  missing or rejected invoice 'I-BAD-DATE' [amount 5.00]
+  payments.csv:8  amount must be a plain decimal [unparseable amount 'oops']
+  payments.csv:9  amount has a fraction smaller than one cent [amount 5.125]
+  payments.csv:10  amount is outside the NUMERIC(14,2) range [amount 1000000000000.00]
+  invoices.csv rejected amounts: 100.00 parseable, 0 unavailable or invalid
+  payments.csv rejected amounts: 1000000000020.125 parseable, 1 unavailable or invalid
+Dry run left destination tables untouched.
+
+2. Import
+Import: 10 inserted, 0 already present
+  customers: 3 inserted, 0 already present
+  invoices: 3 inserted, 0 already present
+  payments: 4 inserted, 0 already present
+19 source rows: 10 accepted, 9 rejected
+
+3. Repeat import
+Import: 0 inserted, 10 already present
+  customers: 0 inserted, 3 already present
+  invoices: 0 inserted, 3 already present
+  payments: 0 inserted, 4 already present
+19 source rows: 10 accepted, 9 rejected
+
+4. Reconcile
+Reconciliation: PASS
+Records    Source  Target
+customers       3       3
+invoices        3       3
+payments        4       4
+
+Per customer (accepted source / PostgreSQL)
+Customer  Invoices  Payments         Invoiced           Paid    Outstanding  Status
+C001         1 / 1     1 / 1  100.00 / 100.00  25.00 / 25.00  75.00 / 75.00      OK
+C002         2 / 2     3 / 3  100.00 / 100.00  45.00 / 45.00  55.00 / 55.00      OK
+C003         0 / 0     0 / 0      0.00 / 0.00    0.00 / 0.00    0.00 / 0.00      OK
+19 source rows: 10 accepted, 9 rejected
+Rejected rows
+  customers.csv:5  duplicate customer_id C-DUP
+  customers.csv:6  duplicate customer_id C-DUP
+  invoices.csv:5  date '03/04/2024' must be a valid date in YYYY-MM-DD format [amount 90.00]
+  invoices.csv:6  missing or rejected customer 'C-DUP' [amount 10.00]
+  payments.csv:6  missing or rejected invoice 'I-MISSING' [amount 10.00]
+  payments.csv:7  missing or rejected invoice 'I-BAD-DATE' [amount 5.00]
+  payments.csv:8  amount must be a plain decimal [unparseable amount 'oops']
+  payments.csv:9  amount has a fraction smaller than one cent [amount 5.125]
+  payments.csv:10  amount is outside the NUMERIC(14,2) range [amount 1000000000000.00]
+  invoices.csv rejected amounts: 100.00 parseable, 0 unavailable or invalid
+  payments.csv rejected amounts: 1000000000020.125 parseable, 1 unavailable or invalid
+
+5. Deliberately change the C001 payment from 25.00 to 26.00
+Reconciliation: MISMATCH
+Records    Source  Target
+customers       3       3
+invoices        3       3
+payments        4       4
+
+Per customer (accepted source / PostgreSQL)
+Customer  Invoices  Payments         Invoiced           Paid    Outstanding    Status
+C001         1 / 1     1 / 1  100.00 / 100.00  25.00 / 26.00  75.00 / 74.00  MISMATCH
+C002         2 / 2     3 / 3  100.00 / 100.00  45.00 / 45.00  55.00 / 55.00        OK
+C003         0 / 0     0 / 0      0.00 / 0.00    0.00 / 0.00    0.00 / 0.00        OK
+19 source rows: 10 accepted, 9 rejected
+Rejected rows
+  customers.csv:5  duplicate customer_id C-DUP
+  customers.csv:6  duplicate customer_id C-DUP
+  invoices.csv:5  date '03/04/2024' must be a valid date in YYYY-MM-DD format [amount 90.00]
+  invoices.csv:6  missing or rejected customer 'C-DUP' [amount 10.00]
+  payments.csv:6  missing or rejected invoice 'I-MISSING' [amount 10.00]
+  payments.csv:7  missing or rejected invoice 'I-BAD-DATE' [amount 5.00]
+  payments.csv:8  amount must be a plain decimal [unparseable amount 'oops']
+  payments.csv:9  amount has a fraction smaller than one cent [amount 5.125]
+  payments.csv:10  amount is outside the NUMERIC(14,2) range [amount 1000000000000.00]
+  invoices.csv rejected amounts: 100.00 parseable, 0 unavailable or invalid
+  payments.csv rejected amounts: 1000000000020.125 parseable, 1 unavailable or invalid
+Deliberate change rolled back.
+```
+
+</details>
+
 ## Run individual commands
 
 ```sh
