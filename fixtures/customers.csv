@@ -1,0 +1,6 @@
+customer_id,name
+C001,Fixture Customer One
+C002,Fixture Customer Two
+C003,Fixture Customer Three
+C-DUP,Fixture Duplicate A
+C-DUP,Fixture Duplicate B

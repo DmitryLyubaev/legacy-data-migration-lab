@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: migration_lab
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lab", "-d", "migration_lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - migration-data:/var/lib/postgresql/data
+      - ./migration_lab/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  lab:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://lab:lab@db:5432/migration_lab
+
+volumes:
+  migration-data:
